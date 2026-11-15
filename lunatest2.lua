@@ -813,6 +813,7 @@ local function StyleTopbarButton(button)
 	ASet(button, "NoTheme", true)
 	button.BackgroundColor3 = Color3.fromHex("#FFFFFF")
 	button.BackgroundTransparency = 0.97
+	button.Size = UDim2.fromOffset(34, 34)
 	local corner = button:FindFirstChildOfClass("UICorner") or Instance.new("UICorner")
 	corner.CornerRadius = UDim.new(0, 9)
 	corner.Parent = button
@@ -820,8 +821,11 @@ local function StyleTopbarButton(button)
 	if stroke then stroke.Transparency = 1 end
 	local icon = button:FindFirstChild("ImageLabel")
 	if icon then
+		icon.AnchorPoint = Vector2.new(0.5, 0.5)
+		icon.Position = UDim2.fromScale(0.5, 0.5)
+		icon.Size = UDim2.fromOffset(14, 14)
 		icon.ImageColor3 = Color3.fromHex("#9BA0AE")
-		icon.ImageTransparency = 0.25
+		icon.ImageTransparency = 0
 	end
 end
 local function LunaMakeTagRow(parent, tags, opts)
@@ -2194,13 +2198,7 @@ local function Unhide(Window, currentTab)
 	for _, TopbarButton in ipairs(Window.Controls:GetChildren()) do
 		if TopbarButton.ClassName == "Frame" then
 			TopbarButton.Visible = true
-			if TopbarButton.Name == "ToggleSize" or TopbarButton.Name == "Theme" then
-				StyleTopbarButton(TopbarButton)
-			else
-				tween(TopbarButton, {BackgroundTransparency = 0.25})
-				tween(TopbarButton.UIStroke, {Transparency = 0.5})
-				tween(TopbarButton.ImageLabel, {ImageTransparency = 0.25})
-			end
+			StyleTopbarButton(TopbarButton)
 		end
 	end
 	for _, tabbtn in ipairs(Window.Navigation.Tabs:GetChildren()) do
@@ -2208,7 +2206,7 @@ local function Unhide(Window, currentTab)
 										local displayName = AGet(tabbtn, "TabName") or tabbtn.Name
 				local accentBar = RefGet(tabbtn, "AccentBar")
 				if displayName == currentTab then
-					TweenService:Create(tabbtn, TweenInfo.new(0.3, Enum.EasingStyle.Exponential), {BackgroundTransparency = 0}):Play()
+					TweenService:Create(tabbtn, TweenInfo.new(0.3, Enum.EasingStyle.Exponential), {BackgroundTransparency = displayName == "Home" and 0.85 or 0}):Play()
 					TweenService:Create(tabbtn.UIStroke, TweenInfo.new(0.3, Enum.EasingStyle.Exponential), {Transparency = 0.41}):Play()
 					if accentBar then
 						TweenService:Create(accentBar, TweenInfo.new(0.3, Enum.EasingStyle.Exponential), {BackgroundTransparency = 0}):Play()
@@ -2632,9 +2630,14 @@ function Window:CreateHomeTab(HomeTabSettings)
 		local HomeTabPage = Elements.Home
 		HomeTabPage.Visible = true
 		local HomeAccentBar = EnsureAccentBar(HomeTabButton)
+		local HomeCorner = HomeTabButton:FindFirstChildOfClass("UICorner") or Instance.new("UICorner")
+		HomeCorner.CornerRadius = UDim.new(0, 12)
+		HomeCorner.Parent = HomeTabButton
+		HomeTabButton.BackgroundColor3 = Color3.fromHex("#7C6CFF")
+		HomeAccentBar.BackgroundColor3 = Color3.fromHex("#7C6CFF")
 		function HomeTab:Activate()
-			tween(HomeTabButton.ImageLabel, {ImageColor3 = Color3.fromRGB(255,255,255)})
-			tween(HomeTabButton, {BackgroundTransparency = 0})
+			tween(HomeTabButton.ImageLabel, {ImageColor3 = Color3.fromHex("#A99BFF")})
+			tween(HomeTabButton, {BackgroundTransparency = 0.85})
 			tween(HomeTabButton.UIStroke, {Transparency = 0.41})
 			tween(HomeAccentBar, {BackgroundTransparency = 0})
 			Elements.UIPageLayout:JumpTo(HomeTabPage)
@@ -2852,9 +2855,17 @@ function Window:CreateHomeTab(HomeTabSettings)
 		local FeedbackCard
 		local function styleHomeText(obj, sourceFont, size, color)
 			if obj and (obj:IsA("TextLabel") or obj:IsA("TextButton") or obj:IsA("TextBox")) then
-				ApplyInterfaceFont(obj, sourceFont)
+				obj.Font = sourceFont
+				obj.TextScaled = false
 				obj.TextSize = size
 				obj.TextColor3 = color
+				obj.TextTransparency = 0
+				obj.Visible = true
+				local constraint = obj:FindFirstChildOfClass("UITextSizeConstraint")
+				if constraint then
+					constraint.MinTextSize = math.min(constraint.MinTextSize, size)
+					constraint.MaxTextSize = math.max(constraint.MaxTextSize, size)
+				end
 			end
 		end
 		local function styleHomeStroke(card, color, transparency)
@@ -2893,11 +2904,12 @@ function Window:CreateHomeTab(HomeTabSettings)
 						cell.BackgroundTransparency = 0.85
 						valueColor = Color3.fromHex("#A99BFF")
 					end
-					styleHomeText(value, Enum.Font.GothamSemibold, 14, valueColor)
+					styleHomeText(value, Enum.Font.GothamSemibold, 13, valueColor)
 				end
 			end
 		end
 		local function RestyleHomeDashboard()
+			styleHomeText(HomeTabPage.player:FindFirstChild("Text"), Enum.Font.GothamSemibold, 16, Color3.fromHex("#F2F3F7"))
 			for _, name in ipairs({"Server", "Friends"}) do
 				local card = dashRoot:FindFirstChild(name)
 				if card then
@@ -2920,8 +2932,87 @@ function Window:CreateHomeTab(HomeTabSettings)
 				client.BackgroundTransparency = 0
 				local gradient = client:FindFirstChildOfClass("UIGradient")
 				if gradient then gradient.Enabled = false end
-				styleHomeText(client:FindFirstChild("Title"), Enum.Font.GothamSemibold, 15, Color3.fromHex("#F2F3F7"))
-				styleHomeText(client:FindFirstChild("Subtitle"), Enum.Font.Gotham, 12, Color3.fromHex("#9BA0AE"))
+				local title = client:FindFirstChild("Title")
+				local subtitle = client:FindFirstChild("Subtitle")
+				styleHomeText(title, Enum.Font.GothamSemibold, 17, Color3.fromHex("#F2F3F7"))
+				styleHomeText(subtitle, Enum.Font.Gotham, 13, Color3.fromHex("#9BA0AE"))
+				if title then
+					title.Position = UDim2.fromOffset(16, 42)
+					title.Size = UDim2.new(1, -32, 0, 22)
+					title.ZIndex = client.ZIndex + 3
+				end
+				if subtitle then
+					subtitle.Text = "Your Executor Supports This Script."
+					subtitle.Position = UDim2.fromOffset(16, 66)
+					subtitle.Size = UDim2.new(1, -32, 0, 18)
+					subtitle.ZIndex = client.ZIndex + 3
+				end
+				local statusLabel
+				for _, d in ipairs(client:GetDescendants()) do
+					if (d:IsA("TextLabel") or d:IsA("TextButton")) and string.lower(d.Text) == "executor connected" then
+						statusLabel = d
+						break
+					end
+				end
+				local pill = client:FindFirstChild("SolaraExecutorStatus")
+				if not pill and statusLabel and statusLabel.Parent ~= client and statusLabel.Parent:IsA("GuiObject") then
+					pill = statusLabel.Parent
+				end
+				if not pill then
+					pill = Instance.new("Frame")
+					pill.Name = "SolaraExecutorStatus"
+					pill.Parent = client
+				end
+				pill.BackgroundColor3 = Color3.fromHex("#34D399")
+				pill.BackgroundTransparency = 0.85
+				pill.BorderSizePixel = 0
+				pill.Position = UDim2.fromOffset(16, 12)
+				pill.Size = UDim2.fromOffset(150, 22)
+				pill.Visible = true
+				pill.ZIndex = client.ZIndex + 3
+				local pillCorner = pill:FindFirstChildOfClass("UICorner") or Instance.new("UICorner")
+				pillCorner.CornerRadius = UDim.new(0, 999)
+				pillCorner.Parent = pill
+				if not statusLabel then
+					statusLabel = Instance.new("TextLabel")
+					statusLabel.Name = "StatusLabel"
+				end
+				statusLabel.Parent = pill
+				statusLabel.BackgroundTransparency = 1
+				statusLabel.Position = UDim2.fromOffset(26, 0)
+				statusLabel.Size = UDim2.new(1, -30, 1, 0)
+				statusLabel.Text = "Executor connected"
+				statusLabel.TextXAlignment = Enum.TextXAlignment.Left
+				statusLabel.ZIndex = pill.ZIndex + 1
+				styleHomeText(statusLabel, Enum.Font.GothamSemibold, 12, Color3.fromHex("#7FE3B2"))
+				local dot = pill:FindFirstChild("StatusDot") or pill:FindFirstChild("Dot")
+				if not dot then
+					for _, child in ipairs(pill:GetChildren()) do
+						if child:IsA("GuiObject") and child ~= statusLabel and not child:IsA("TextButton") then
+							local offsetX = child.Size.X.Offset
+							if (child.AbsoluteSize.X > 0 and child.AbsoluteSize.X <= 14) or (offsetX > 0 and offsetX <= 12) then
+								dot = child
+								break
+							end
+						end
+					end
+				end
+				if not dot then
+					dot = Instance.new("Frame")
+					dot.Name = "StatusDot"
+				end
+				dot.Parent = pill
+				dot.AnchorPoint = Vector2.new(0, 0.5)
+				dot.Position = UDim2.new(0, 11, 0.5, 0)
+				dot.Size = UDim2.fromOffset(7, 7)
+				dot.BackgroundColor3 = Color3.fromHex("#34D399")
+				dot.BackgroundTransparency = 0
+				dot.BorderSizePixel = 0
+				dot.Visible = true
+				dot.ZIndex = pill.ZIndex + 1
+				local dotCorner = dot:FindFirstChildOfClass("UICorner") or Instance.new("UICorner")
+				dotCorner.CornerRadius = UDim.new(1, 0)
+				dotCorner.Parent = dot
 				styleHomeStroke(client, Color3.fromHex("#34D399"), 0.7)
 				for _, d in ipairs(client:GetDescendants()) do
 					if string.find(string.lower(d.Name), "glow", 1, true) then
@@ -2944,9 +3035,12 @@ function Window:CreateHomeTab(HomeTabSettings)
 					ColorSequenceKeypoint.new(0, Color3.fromHex("#4A54E0")),
 					ColorSequenceKeypoint.new(1, Color3.fromHex("#7C6CFF")),
 				}
+				gradient.Transparency = NumberSequence.new(0)
 				gradient.Rotation = 0
 				gradient.Enabled = true
 				gradient.Parent = discord
+				styleHomeText(discord:FindFirstChild("Title"), Enum.Font.GothamSemibold, 16, Color3.fromHex("#F2F3F7"))
+				styleHomeText(discord:FindFirstChild("Subtitle"), Enum.Font.Gotham, 12, Color3.fromHex("#9BA0AE"))
 			end
 
 			if ExtraCards then
@@ -2963,11 +3057,50 @@ function Window:CreateHomeTab(HomeTabSettings)
 						local gradient = card:FindFirstChildOfClass("UIGradient")
 						if gradient then gradient.Enabled = false end
 						styleHomeStroke(card, color, 0.8)
-						styleHomeText(card:FindFirstChild("Title"), Enum.Font.GothamSemibold, 15, Color3.fromHex("#F2F3F7"))
-						styleHomeText(card:FindFirstChild("Subtitle"), Enum.Font.Gotham, 12, Color3.fromHex("#9BA0AE"))
+						local title = card:FindFirstChild("Title")
+						local subtitle = card:FindFirstChild("Subtitle")
+						styleHomeText(title, Enum.Font.GothamSemibold, 15, Color3.fromHex("#F2F3F7"))
+						styleHomeText(subtitle, Enum.Font.Gotham, 12, Color3.fromHex("#9BA0AE"))
 						local icon = card:FindFirstChild("Icon")
-						if icon and (icon:IsA("ImageLabel") or icon:IsA("ImageButton")) then
-							icon.ImageColor3 = Color3.fromHex(isChangelogs and "#8FB8FA" or "#A99BFF")
+						local plaque = card:FindFirstChild("IconBack")
+						if not plaque and icon then
+							plaque = Instance.new("Frame")
+							plaque.Name = "IconBack"
+							plaque.Parent = card
+						end
+						if plaque then
+							plaque.AnchorPoint = Vector2.new(0, 0.5)
+							plaque.Position = UDim2.new(0, 14, 0.5, 0)
+							plaque.Size = UDim2.fromOffset(42, 42)
+							plaque.BackgroundColor3 = color
+							plaque.BackgroundTransparency = isChangelogs and 0.88 or 0.8
+							plaque.BorderSizePixel = 0
+							plaque.ZIndex = card.ZIndex + 1
+							local plaqueCorner = plaque:FindFirstChildOfClass("UICorner") or Instance.new("UICorner")
+							plaqueCorner.CornerRadius = UDim.new(0, 10)
+							plaqueCorner.Parent = plaque
+							if icon then
+								icon.Parent = plaque
+							else
+								icon = plaque:FindFirstChild("Icon")
+							end
+							if icon then
+								icon.AnchorPoint = Vector2.new(0.5, 0.5)
+								icon.Position = UDim2.fromScale(0.5, 0.5)
+								icon.Size = UDim2.fromOffset(20, 20)
+								icon.BackgroundTransparency = 1
+								icon.ImageColor3 = Color3.fromHex(isChangelogs and "#8FB8FA" or "#A99BFF")
+								icon.ImageTransparency = 0
+								icon.ZIndex = plaque.ZIndex + 1
+							end
+							if title then
+								title.Position = UDim2.new(0, 66, 0, 12)
+								title.Size = UDim2.new(1, -78, 0, 22)
+							end
+							if subtitle then
+								subtitle.Position = UDim2.new(0, 66, 0, 36)
+								subtitle.Size = UDim2.new(1, -78, 0, 28)
+							end
 						end
 						ASet(card, "HomeBaseTransparency", transparency)
 						ASet(card, "HomeBaseStrokeTransparency", 0.8)
@@ -11036,13 +11169,7 @@ Compatibility note: `[sUNC]` ≈ widely supported. Many Potassium-only APIs are 
 	for _, TopbarButton in ipairs(Main.Controls:GetChildren()) do
 		if TopbarButton.ClassName == "Frame" then
 			TopbarButton.Visible = true
-			if TopbarButton.Name == "ToggleSize" or TopbarButton.Name == "Theme" then
-				StyleTopbarButton(TopbarButton)
-			else
-				tween(TopbarButton, {BackgroundTransparency = 0.25})
-				tween(TopbarButton.UIStroke, {Transparency = 0.5})
-				tween(TopbarButton.ImageLabel, {ImageTransparency = 0.25})
-			end
+			StyleTopbarButton(TopbarButton)
 		end
 	end
 	Main.Controls.Close.ImageLabel.MouseButton1Click:Connect(function()
@@ -11058,7 +11185,7 @@ Compatibility note: `[sUNC]` ≈ widely supported. Many Potassium-only APIs are 
 		tween(Main.Controls.Close.ImageLabel, {ImageColor3 = Color3.new(1,1,1)})
 	end)
 	Main.Controls.Close["MouseLeave"]:Connect(function()
-		tween(Main.Controls.Close.ImageLabel, {ImageColor3 = Color3.fromRGB(195,195,195)})
+		tween(Main.Controls.Close.ImageLabel, {ImageColor3 = Color3.fromHex("#9BA0AE")})
 	end)
 	UserInputService.InputBegan:Connect(function(input, gpe)
 		if gpe then return end
@@ -11544,7 +11671,7 @@ Compatibility note: `[sUNC]` ≈ widely supported. Many Potassium-only APIs are 
 			tween(SearchControl.ImageLabel, {ImageColor3 = Color3.new(1,1,1)})
 		end)
 		SearchControl["MouseLeave"]:Connect(function()
-			tween(SearchControl.ImageLabel, {ImageColor3 = Color3.fromRGB(195,195,195)})
+			tween(SearchControl.ImageLabel, {ImageColor3 = Color3.fromHex("#9BA0AE")})
 		end)
 				Backdrop.MouseButton1Click:Connect(function()
 			setOpen(false)
