@@ -46,7 +46,7 @@ local Release = "Prerelease Beta 6.1"
 local Luna = {
 	Folder = "Luna",
 	Options = {},
-	ThemeGradient = ColorSequence.new{ColorSequenceKeypoint.new(0, Color3.fromHex("#7C6CFF")), ColorSequenceKeypoint.new(1, Color3.fromHex("#7C6CFF"))}
+	ThemeGradient = ColorSequence.new{ColorSequenceKeypoint.new(0.00, Color3.fromRGB(117, 164, 206)), ColorSequenceKeypoint.new(0.50, Color3.fromRGB(123, 201, 201)), ColorSequenceKeypoint.new(1.00, Color3.fromRGB(224, 138, 175))}
 }
 Luna.Themes = {
 	Midnight = {
@@ -95,17 +95,18 @@ Luna.Themes = {
 		MainTransparency = 0.04,
 	},
 	Solara = {
-		Background = Color3.fromHex("#0D0E13"),
-		Surface = Color3.fromHex("#101117"),
-		Elevated = Color3.fromHex("#16171F"),
-		Stroke = Color3.fromHex("#2A2C38"),
-		TextPrimary = Color3.fromHex("#F2F3F7"),
-		TextSecondary = Color3.fromHex("#9BA0AE"),
-		TextMuted = Color3.fromHex("#6B7280"),
-		Accent = Color3.fromHex("#7C6CFF"),
+		Background = Color3.fromRGB(14, 12, 22),
+		Surface = Color3.fromRGB(24, 20, 36),
+		Elevated = Color3.fromRGB(36, 30, 52),
+		Stroke = Color3.fromRGB(58, 50, 82),
+		TextPrimary = Color3.fromRGB(242, 238, 255),
+		TextSecondary = Color3.fromRGB(168, 158, 196),
+		TextMuted = Color3.fromRGB(118, 110, 148),
+		Accent = Color3.fromRGB(132, 112, 220),
 		Gradient = ColorSequence.new{
-			ColorSequenceKeypoint.new(0, Color3.fromHex("#7C6CFF")),
-			ColorSequenceKeypoint.new(1, Color3.fromHex("#7C6CFF")),
+			ColorSequenceKeypoint.new(0, Color3.fromRGB(110, 102, 153)),
+			ColorSequenceKeypoint.new(0.5, Color3.fromRGB(132, 112, 220)),
+			ColorSequenceKeypoint.new(1, Color3.fromRGB(176, 140, 255)),
 		},
 		MainTransparency = 0.04,
 	},
@@ -779,9 +780,9 @@ local function EnsureAccentBar(tabbtn)
 	bar = Instance.new("Frame")
 	ASet(bar, "Accent", true)
 	ASet(bar, "NoTranslate", true)
-	bar.AnchorPoint = Vector2.new(0, 0)
-	bar.Position = UDim2.new(0, 5, 0.5, -12)
-	bar.Size = UDim2.fromOffset(3, 24)
+	bar.AnchorPoint = Vector2.new(0, 0.5)
+	bar.Position = UDim2.new(0, 5, 0.5, 0)
+	bar.Size = UDim2.new(0, 3, 0.55, 0)
 	bar.BackgroundColor3 = (Luna.ActiveTheme and Luna.ActiveTheme.Accent) or Color3.fromRGB(122, 162, 247)
 	bar.BackgroundTransparency = 1
 	bar.BorderSizePixel = 0
@@ -791,42 +792,7 @@ local function EnsureAccentBar(tabbtn)
 	barCorner.Parent = bar
 	HideName(barCorner)
 	bar.Parent = tabbtn
-	local icon = tabbtn:FindFirstChild("ImageLabel")
-	local function syncAccentBar()
-		if not bar.Parent then return end
-		if icon and icon.Parent then
-			bar.Position = UDim2.new(0, 5, 0, icon.AbsolutePosition.Y - tabbtn.AbsolutePosition.Y + (icon.AbsoluteSize.Y - 24) / 2)
-		else
-			bar.Position = UDim2.new(0, 5, 0.5, -12)
-		end
-	end
-	tabbtn:GetPropertyChangedSignal("AbsolutePosition"):Connect(syncAccentBar)
-	if icon then
-		icon:GetPropertyChangedSignal("AbsolutePosition"):Connect(syncAccentBar)
-		icon:GetPropertyChangedSignal("AbsoluteSize"):Connect(syncAccentBar)
-	end
-	task.defer(syncAccentBar)
 	return RefSet(tabbtn, "AccentBar", bar)
-end
-local function StyleTopbarButton(button)
-	if not button then return end
-	ASet(button, "NoTheme", true)
-	button.BackgroundColor3 = Color3.fromHex("#FFFFFF")
-	button.BackgroundTransparency = 0.97
-	button.Size = UDim2.fromOffset(34, 34)
-	local corner = button:FindFirstChildOfClass("UICorner") or Instance.new("UICorner")
-	corner.CornerRadius = UDim.new(0, 9)
-	corner.Parent = button
-	local stroke = button:FindFirstChildOfClass("UIStroke")
-	if stroke then stroke.Transparency = 1 end
-	local icon = button:FindFirstChild("ImageLabel")
-	if icon then
-		icon.AnchorPoint = Vector2.new(0.5, 0.5)
-		icon.Position = UDim2.fromScale(0.5, 0.5)
-		icon.Size = UDim2.fromOffset(14, 14)
-		icon.ImageColor3 = Color3.fromHex("#9BA0AE")
-		icon.ImageTransparency = 0
-	end
 end
 local function LunaMakeTagRow(parent, tags, opts)
 	opts = opts or {}
@@ -2196,9 +2162,11 @@ local function Unhide(Window, currentTab)
 	tween(Window.Logo, {ImageTransparency = 0})
 	tween(Window.Navigation.Line, {BackgroundTransparency = 0})
 	for _, TopbarButton in ipairs(Window.Controls:GetChildren()) do
-		if TopbarButton.ClassName == "Frame" then
+		if TopbarButton.ClassName == "Frame" and TopbarButton.Name ~= "Theme" then
 			TopbarButton.Visible = true
-			StyleTopbarButton(TopbarButton)
+			tween(TopbarButton, {BackgroundTransparency = 0.25})
+			tween(TopbarButton.UIStroke, {Transparency = 0.5})
+			tween(TopbarButton.ImageLabel, {ImageTransparency = 0.25})
 		end
 	end
 	for _, tabbtn in ipairs(Window.Navigation.Tabs:GetChildren()) do
@@ -2206,7 +2174,7 @@ local function Unhide(Window, currentTab)
 										local displayName = AGet(tabbtn, "TabName") or tabbtn.Name
 				local accentBar = RefGet(tabbtn, "AccentBar")
 				if displayName == currentTab then
-					TweenService:Create(tabbtn, TweenInfo.new(0.3, Enum.EasingStyle.Exponential), {BackgroundTransparency = displayName == "Home" and 0.85 or 0}):Play()
+					TweenService:Create(tabbtn, TweenInfo.new(0.3, Enum.EasingStyle.Exponential), {BackgroundTransparency = 0}):Play()
 					TweenService:Create(tabbtn.UIStroke, TweenInfo.new(0.3, Enum.EasingStyle.Exponential), {Transparency = 0.41}):Play()
 					if accentBar then
 						TweenService:Create(accentBar, TweenInfo.new(0.3, Enum.EasingStyle.Exponential), {BackgroundTransparency = 0}):Play()
@@ -2227,7 +2195,7 @@ local MinSize
 local ResizeMin = Vector2.new(600, 360)
 local ResizeMax
 if IsDesktop() and Camera.ViewportSize.X > 774 and Camera.ViewportSize.Y > 503 then
-		MainSize = UDim2.fromOffset(1000, 620)
+		MainSize = UDim2.fromOffset(760, 478)
 	MinSize = UDim2.fromOffset(500, 42)
 	ResizeMax = Vector2.new(
 		math.max(ResizeMin.X, math.min(Camera.ViewportSize.X - 40, 1280)),
@@ -2630,14 +2598,9 @@ function Window:CreateHomeTab(HomeTabSettings)
 		local HomeTabPage = Elements.Home
 		HomeTabPage.Visible = true
 		local HomeAccentBar = EnsureAccentBar(HomeTabButton)
-		local HomeCorner = HomeTabButton:FindFirstChildOfClass("UICorner") or Instance.new("UICorner")
-		HomeCorner.CornerRadius = UDim.new(0, 12)
-		HomeCorner.Parent = HomeTabButton
-		HomeTabButton.BackgroundColor3 = Color3.fromHex("#7C6CFF")
-		HomeAccentBar.BackgroundColor3 = Color3.fromHex("#7C6CFF")
 		function HomeTab:Activate()
-			tween(HomeTabButton.ImageLabel, {ImageColor3 = Color3.fromHex("#A99BFF")})
-			tween(HomeTabButton, {BackgroundTransparency = 0.85})
+			tween(HomeTabButton.ImageLabel, {ImageColor3 = Color3.fromRGB(255,255,255)})
+			tween(HomeTabButton, {BackgroundTransparency = 0})
 			tween(HomeTabButton.UIStroke, {Transparency = 0.41})
 			tween(HomeAccentBar, {BackgroundTransparency = 0})
 			Elements.UIPageLayout:JumpTo(HomeTabPage)
@@ -2853,267 +2816,6 @@ function Window:CreateHomeTab(HomeTabSettings)
 		end)
 										local ExtraCards
 		local FeedbackCard
-		local function styleHomeText(obj, sourceFont, size, color)
-			if obj and (obj:IsA("TextLabel") or obj:IsA("TextButton") or obj:IsA("TextBox")) then
-				obj.Font = sourceFont
-				obj.TextScaled = false
-				obj.TextSize = size
-				obj.TextColor3 = color
-				obj.TextTransparency = 0
-				obj.Visible = true
-				local constraint = obj:FindFirstChildOfClass("UITextSizeConstraint")
-				if constraint then
-					constraint.MinTextSize = math.min(constraint.MinTextSize, size)
-					constraint.MaxTextSize = math.max(constraint.MaxTextSize, size)
-				end
-			end
-		end
-		local function styleHomeStroke(card, color, transparency)
-			local stroke = card:FindFirstChildOfClass("UIStroke") or Instance.new("UIStroke")
-			stroke.Color = color
-			stroke.Transparency = transparency
-			stroke.Thickness = 1
-			stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-			local gradient = stroke:FindFirstChildOfClass("UIGradient")
-			if gradient then gradient.Enabled = false end
-			stroke.Parent = card
-			return stroke
-		end
-		local function styleHomeStats(card, names)
-			for _, name in ipairs(names) do
-				local cell = card:FindFirstChild(name)
-				if cell and cell:IsA("GuiObject") then
-					cell.BackgroundColor3 = Color3.fromHex("#1C1E28")
-					cell.BackgroundTransparency = 0
-					local corner = cell:FindFirstChildOfClass("UICorner") or Instance.new("UICorner")
-					corner.CornerRadius = UDim.new(0, 10)
-					corner.Parent = cell
-					local value = cell:FindFirstChild("Value")
-					for _, d in ipairs(cell:GetDescendants()) do
-						if d ~= value and (d:IsA("TextLabel") or d:IsA("TextButton")) then
-							styleHomeText(d, Enum.Font.Gotham, 11, Color3.fromHex("#6B7280"))
-						end
-					end
-					local valueColor = Color3.fromHex("#F2F3F7")
-					if card.Name == "Friends" and name == "InGame" then
-						valueColor = Color3.fromHex("#A99BFF")
-					elseif card.Name == "Friends" and name == "Online" then
-						valueColor = Color3.fromHex("#34D399")
-					elseif name == "JobId" then
-						cell.BackgroundColor3 = Color3.fromHex("#7C6CFF")
-						cell.BackgroundTransparency = 0.85
-						valueColor = Color3.fromHex("#A99BFF")
-					end
-					styleHomeText(value, Enum.Font.GothamSemibold, 13, valueColor)
-				end
-			end
-		end
-		local function RestyleHomeDashboard()
-			styleHomeText(HomeTabPage.player:FindFirstChild("Text"), Enum.Font.GothamSemibold, 16, Color3.fromHex("#F2F3F7"))
-			for _, name in ipairs({"Server", "Friends"}) do
-				local card = dashRoot:FindFirstChild(name)
-				if card then
-					card.BackgroundColor3 = Color3.fromHex("#16171F")
-					card.BackgroundTransparency = 0
-					for _, d in ipairs(card:GetDescendants()) do
-						if d:IsA("UIGradient") then d.Enabled = false end
-					end
-					styleHomeText(card:FindFirstChild("Title"), Enum.Font.GothamSemibold, 15, Color3.fromHex("#F2F3F7"))
-					styleHomeText(card:FindFirstChild("Subtitle"), Enum.Font.Gotham, 12, Color3.fromHex("#9BA0AE"))
-					styleHomeStroke(card, Color3.fromHex("#FFFFFF"), 0.94)
-				end
-			end
-			styleHomeStats(dashRoot.Server, {"Players", "MaxPlayers", "Latency", "Region", "Time", "JobId"})
-			styleHomeStats(dashRoot.Friends, {"InGame", "Offline", "Online", "All"})
-
-			local client = dashRoot:FindFirstChild("Client")
-			if client then
-				client.BackgroundColor3 = Color3.fromHex("#16171F")
-				client.BackgroundTransparency = 0
-				local gradient = client:FindFirstChildOfClass("UIGradient")
-				if gradient then gradient.Enabled = false end
-				local title = client:FindFirstChild("Title")
-				local subtitle = client:FindFirstChild("Subtitle")
-				styleHomeText(title, Enum.Font.GothamSemibold, 17, Color3.fromHex("#F2F3F7"))
-				styleHomeText(subtitle, Enum.Font.Gotham, 13, Color3.fromHex("#9BA0AE"))
-				if title then
-					title.Position = UDim2.fromOffset(16, 42)
-					title.Size = UDim2.new(1, -32, 0, 22)
-					title.ZIndex = client.ZIndex + 3
-				end
-				if subtitle then
-					subtitle.Text = "Your Executor Supports This Script."
-					subtitle.Position = UDim2.fromOffset(16, 66)
-					subtitle.Size = UDim2.new(1, -32, 0, 18)
-					subtitle.ZIndex = client.ZIndex + 3
-				end
-				local statusLabel
-				for _, d in ipairs(client:GetDescendants()) do
-					if (d:IsA("TextLabel") or d:IsA("TextButton")) and string.lower(d.Text) == "executor connected" then
-						statusLabel = d
-						break
-					end
-				end
-				local pill = client:FindFirstChild("SolaraExecutorStatus")
-				if not pill and statusLabel and statusLabel.Parent ~= client and statusLabel.Parent:IsA("GuiObject") then
-					pill = statusLabel.Parent
-				end
-				if not pill then
-					pill = Instance.new("Frame")
-					pill.Name = "SolaraExecutorStatus"
-					pill.Parent = client
-				end
-				pill.BackgroundColor3 = Color3.fromHex("#34D399")
-				pill.BackgroundTransparency = 0.85
-				pill.BorderSizePixel = 0
-				pill.Position = UDim2.fromOffset(16, 12)
-				pill.Size = UDim2.fromOffset(150, 22)
-				pill.Visible = true
-				pill.ZIndex = client.ZIndex + 3
-				local pillCorner = pill:FindFirstChildOfClass("UICorner") or Instance.new("UICorner")
-				pillCorner.CornerRadius = UDim.new(0, 999)
-				pillCorner.Parent = pill
-				if not statusLabel then
-					statusLabel = Instance.new("TextLabel")
-					statusLabel.Name = "StatusLabel"
-				end
-				statusLabel.Parent = pill
-				statusLabel.BackgroundTransparency = 1
-				statusLabel.Position = UDim2.fromOffset(26, 0)
-				statusLabel.Size = UDim2.new(1, -30, 1, 0)
-				statusLabel.Text = "Executor connected"
-				statusLabel.TextXAlignment = Enum.TextXAlignment.Left
-				statusLabel.ZIndex = pill.ZIndex + 1
-				styleHomeText(statusLabel, Enum.Font.GothamSemibold, 12, Color3.fromHex("#7FE3B2"))
-				local dot = pill:FindFirstChild("StatusDot") or pill:FindFirstChild("Dot")
-				if not dot then
-					for _, child in ipairs(pill:GetChildren()) do
-						if child:IsA("GuiObject") and child ~= statusLabel and not child:IsA("TextButton") then
-							local offsetX = child.Size.X.Offset
-							if (child.AbsoluteSize.X > 0 and child.AbsoluteSize.X <= 14) or (offsetX > 0 and offsetX <= 12) then
-								dot = child
-								break
-							end
-						end
-					end
-				end
-				if not dot then
-					dot = Instance.new("Frame")
-					dot.Name = "StatusDot"
-				end
-				dot.Parent = pill
-				dot.AnchorPoint = Vector2.new(0, 0.5)
-				dot.Position = UDim2.new(0, 11, 0.5, 0)
-				dot.Size = UDim2.fromOffset(7, 7)
-				dot.BackgroundColor3 = Color3.fromHex("#34D399")
-				dot.BackgroundTransparency = 0
-				dot.BorderSizePixel = 0
-				dot.Visible = true
-				dot.ZIndex = pill.ZIndex + 1
-				local dotCorner = dot:FindFirstChildOfClass("UICorner") or Instance.new("UICorner")
-				dotCorner.CornerRadius = UDim.new(1, 0)
-				dotCorner.Parent = dot
-				styleHomeStroke(client, Color3.fromHex("#34D399"), 0.7)
-				for _, d in ipairs(client:GetDescendants()) do
-					if string.find(string.lower(d.Name), "glow", 1, true) then
-						if d:IsA("ImageLabel") or d:IsA("ImageButton") then
-							d.ImageColor3 = Color3.fromHex("#22C55E")
-							d.ImageTransparency = 0.9
-						elseif d:IsA("GuiObject") then
-							d.BackgroundColor3 = Color3.fromHex("#22C55E")
-							d.BackgroundTransparency = 0.9
-						end
-					end
-				end
-			end
-
-			local discord = dashRoot:FindFirstChild("Discord")
-			if discord then
-				discord.BackgroundColor3 = Color3.fromHex("#4A54E0")
-				local gradient = discord:FindFirstChildOfClass("UIGradient") or Instance.new("UIGradient")
-				gradient.Color = ColorSequence.new{
-					ColorSequenceKeypoint.new(0, Color3.fromHex("#4A54E0")),
-					ColorSequenceKeypoint.new(1, Color3.fromHex("#7C6CFF")),
-				}
-				gradient.Transparency = NumberSequence.new(0)
-				gradient.Rotation = 0
-				gradient.Enabled = true
-				gradient.Parent = discord
-				styleHomeText(discord:FindFirstChild("Title"), Enum.Font.GothamSemibold, 16, Color3.fromHex("#F2F3F7"))
-				styleHomeText(discord:FindFirstChild("Subtitle"), Enum.Font.Gotham, 12, Color3.fromHex("#9BA0AE"))
-			end
-
-			if ExtraCards then
-				for _, card in ipairs(ExtraCards:GetChildren()) do
-					local kind = string.lower(tostring(AGet(card, "HomeButton") or ""))
-					local isChangelogs = kind == "changelogs"
-					local isGames = kind == "supported games"
-					if isChangelogs or isGames then
-						ASet(card, "NoTheme", true)
-						local color = Color3.fromHex(isChangelogs and "#60A5FA" or "#7C6CFF")
-						local transparency = isChangelogs and 0.92 or 0.85
-						card.BackgroundColor3 = color
-						card.BackgroundTransparency = transparency
-						local gradient = card:FindFirstChildOfClass("UIGradient")
-						if gradient then gradient.Enabled = false end
-						styleHomeStroke(card, color, 0.8)
-						local title = card:FindFirstChild("Title")
-						local subtitle = card:FindFirstChild("Subtitle")
-						styleHomeText(title, Enum.Font.GothamSemibold, 15, Color3.fromHex("#F2F3F7"))
-						styleHomeText(subtitle, Enum.Font.Gotham, 12, Color3.fromHex("#9BA0AE"))
-						local icon = card:FindFirstChild("Icon")
-						local plaque = card:FindFirstChild("IconBack")
-						if not plaque and icon then
-							plaque = Instance.new("Frame")
-							plaque.Name = "IconBack"
-							plaque.Parent = card
-						end
-						if plaque then
-							plaque.AnchorPoint = Vector2.new(0, 0.5)
-							plaque.Position = UDim2.new(0, 14, 0.5, 0)
-							plaque.Size = UDim2.fromOffset(42, 42)
-							plaque.BackgroundColor3 = color
-							plaque.BackgroundTransparency = isChangelogs and 0.88 or 0.8
-							plaque.BorderSizePixel = 0
-							plaque.ZIndex = card.ZIndex + 1
-							local plaqueCorner = plaque:FindFirstChildOfClass("UICorner") or Instance.new("UICorner")
-							plaqueCorner.CornerRadius = UDim.new(0, 10)
-							plaqueCorner.Parent = plaque
-							if icon then
-								icon.Parent = plaque
-							else
-								icon = plaque:FindFirstChild("Icon")
-							end
-							if icon then
-								icon.AnchorPoint = Vector2.new(0.5, 0.5)
-								icon.Position = UDim2.fromScale(0.5, 0.5)
-								icon.Size = UDim2.fromOffset(20, 20)
-								icon.BackgroundTransparency = 1
-								icon.ImageColor3 = Color3.fromHex(isChangelogs and "#8FB8FA" or "#A99BFF")
-								icon.ImageTransparency = 0
-								icon.ZIndex = plaque.ZIndex + 1
-							end
-							if title then
-								title.Position = UDim2.new(0, 66, 0, 12)
-								title.Size = UDim2.new(1, -78, 0, 22)
-							end
-							if subtitle then
-								subtitle.Position = UDim2.new(0, 66, 0, 36)
-								subtitle.Size = UDim2.new(1, -78, 0, 28)
-							end
-						end
-						ASet(card, "HomeBaseTransparency", transparency)
-						ASet(card, "HomeBaseStrokeTransparency", 0.8)
-						ASet(card, "HomeHoverTransparency", math.max(0, transparency - 0.03))
-						ASet(card, "HomeHoverStrokeTransparency", 0.6)
-					end
-				end
-			end
-			if FeedbackCard then
-				styleHomeStroke(FeedbackCard, Color3.fromHex("#FFFFFF"), 0.94)
-			end
-		end
-		RestyleHomeDashboard()
 		local FEEDBACK_H = 112
 		local function contentWidth()
 			local scale = 1
@@ -3325,10 +3027,9 @@ function Window:CreateHomeTab(HomeTabSettings)
 			corner.CornerRadius = UDim.new(0, 12)
 			corner.Parent = card
 			local stroke = Instance.new("UIStroke")
-			stroke.Color = Color3.fromHex("#FFFFFF")
-			stroke.Transparency = 0.94
+			stroke.Color = strokeC
+			stroke.Transparency = 0.15
 			stroke.Thickness = 1
-			stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
 			stroke.Parent = card
 			local iconLbl = Instance.new("ImageLabel")
 			iconLbl.BackgroundTransparency = 1
@@ -3342,14 +3043,14 @@ function Window:CreateHomeTab(HomeTabSettings)
 			title.BackgroundTransparency = 1
 			title.Position = UDim2.fromOffset(40, 13)
 			title.Size = UDim2.new(1, -128, 0, 20)
-			title.Font = Enum.Font.GothamSemibold
+			title.Font = Enum.Font.GothamMedium
 			title.TextSize = 15
 			title.TextXAlignment = Enum.TextXAlignment.Left
 			title.TextColor3 = textP
 			title.Text = tostring(opts.Title)
 			title.ZIndex = 4
 			title.Parent = card
-			ApplyInterfaceFont(title, Enum.Font.GothamSemibold)
+			ApplyInterfaceFont(title, Enum.Font.GothamMedium)
 			local subtitle = Instance.new("TextLabel")
 			subtitle.BackgroundTransparency = 1
 			subtitle.Position = UDim2.fromOffset(16, 36)
@@ -3358,7 +3059,7 @@ function Window:CreateHomeTab(HomeTabSettings)
 			subtitle.TextSize = 12
 			subtitle.TextXAlignment = Enum.TextXAlignment.Left
 			subtitle.TextTruncate = Enum.TextTruncate.AtEnd
-			subtitle.TextColor3 = textS
+			subtitle.TextColor3 = textM
 			subtitle.Text = tostring(opts.Subtitle)
 			subtitle.ZIndex = 4
 			subtitle.Parent = card
@@ -3379,7 +3080,7 @@ function Window:CreateHomeTab(HomeTabSettings)
 			inputHold.BackgroundColor3 = well
 			inputHold.BorderSizePixel = 0
 			inputHold.Position = UDim2.fromOffset(16, 60)
-			inputHold.Size = UDim2.new(1, -140, 0, 36)
+			inputHold.Size = UDim2.new(1, -116, 0, 36)
 			inputHold.ZIndex = 4
 			inputHold.Parent = card
 			local inputCorner = Instance.new("UICorner")
@@ -3409,19 +3110,19 @@ function Window:CreateHomeTab(HomeTabSettings)
 			local send = Instance.new("TextButton")
 			send.AutoButtonColor = false
 			send.Text = tostring(opts.SendText)
-			send.Font = Enum.Font.GothamSemibold
-			send.TextSize = 13
-			send.TextColor3 = Color3.fromHex("#FFFFFF")
+			send.Font = Enum.Font.GothamMedium
+			send.TextSize = 14
+			send.TextColor3 = Color3.fromRGB(255, 255, 255)
 			send.AnchorPoint = Vector2.new(1, 0)
 			send.Position = UDim2.new(1, -16, 0, 60)
-			send.Size = UDim2.fromOffset(96, 36)
-			send.BackgroundColor3 = Color3.fromHex("#7C6CFF")
+			send.Size = UDim2.fromOffset(84, 36)
+			send.BackgroundColor3 = accent
 			send.BorderSizePixel = 0
 			send.ZIndex = 5
 			send.Parent = card
-			ApplyInterfaceFont(send, Enum.Font.GothamSemibold)
+			ApplyInterfaceFont(send, Enum.Font.GothamMedium)
 			local sendCorner = Instance.new("UICorner")
-			sendCorner.CornerRadius = UDim.new(0, 10)
+			sendCorner.CornerRadius = UDim.new(0, 8)
 			sendCorner.Parent = send
 			box.Focused:Connect(function()
 				tween(inputStroke, {Transparency = 0, Color = accent})
@@ -3507,7 +3208,6 @@ function Window:CreateHomeTab(HomeTabSettings)
 			local holder = ensureExtraCards()
 			local card = Instance.new("Frame")
 			card.Name = RandomName()
-			ASet(card, "HomeButton", tostring(opts.Name))
 			card.BackgroundColor3 = opts.Color
 			card.BackgroundTransparency = 0
 			card.BorderSizePixel = 0
@@ -3572,12 +3272,12 @@ function Window:CreateHomeTab(HomeTabSettings)
 			interact.Text = ""
 			interact.Parent = card
 			interact.MouseEnter:Connect(function()
-				tween(stroke, {Transparency = AGet(card, "HomeHoverStrokeTransparency") or 0.4})
-				tween(card, {BackgroundTransparency = AGet(card, "HomeHoverTransparency") or 0.05})
+				tween(stroke, {Transparency = 0.4})
+				tween(card, {BackgroundTransparency = 0.05})
 			end)
 			interact.MouseLeave:Connect(function()
-				tween(stroke, {Transparency = AGet(card, "HomeBaseStrokeTransparency") or 0.85})
-				tween(card, {BackgroundTransparency = AGet(card, "HomeBaseTransparency") or 0})
+				tween(stroke, {Transparency = 0.85})
+				tween(card, {BackgroundTransparency = 0})
 			end)
 			interact.MouseButton1Click:Connect(function()
 				local ok, err = pcall(opts.Callback)
@@ -3589,7 +3289,6 @@ function Window:CreateHomeTab(HomeTabSettings)
 					})
 				end
 			end)
-			RestyleHomeDashboard()
 			return card
 		end
 		return HomeTab
@@ -11167,9 +10866,11 @@ Compatibility note: `[sUNC]` ≈ widely supported. Many Potassium-only APIs are 
 	Navigation.Visible = true
 	tween(Navigation.Line, {BackgroundTransparency = 0})
 	for _, TopbarButton in ipairs(Main.Controls:GetChildren()) do
-		if TopbarButton.ClassName == "Frame" then
+		if TopbarButton.ClassName == "Frame" and TopbarButton.Name ~= "Theme" then
 			TopbarButton.Visible = true
-			StyleTopbarButton(TopbarButton)
+			tween(TopbarButton, {BackgroundTransparency = 0.25})
+			tween(TopbarButton.UIStroke, {Transparency = 0.5})
+			tween(TopbarButton.ImageLabel, {ImageTransparency = 0.25})
 		end
 	end
 	Main.Controls.Close.ImageLabel.MouseButton1Click:Connect(function()
@@ -11185,7 +10886,7 @@ Compatibility note: `[sUNC]` ≈ widely supported. Many Potassium-only APIs are 
 		tween(Main.Controls.Close.ImageLabel, {ImageColor3 = Color3.new(1,1,1)})
 	end)
 	Main.Controls.Close["MouseLeave"]:Connect(function()
-		tween(Main.Controls.Close.ImageLabel, {ImageColor3 = Color3.fromHex("#9BA0AE")})
+		tween(Main.Controls.Close.ImageLabel, {ImageColor3 = Color3.fromRGB(195,195,195)})
 	end)
 	UserInputService.InputBegan:Connect(function(input, gpe)
 		if gpe then return end
@@ -11227,7 +10928,7 @@ Compatibility note: `[sUNC]` ≈ widely supported. Many Potassium-only APIs are 
 		tween(Main.Controls.ToggleSize.ImageLabel, {ImageColor3 = Color3.new(1,1,1)})
 	end)
 	Main.Controls.ToggleSize["MouseLeave"]:Connect(function()
-		tween(Main.Controls.ToggleSize.ImageLabel, {ImageColor3 = Color3.fromHex("#9BA0AE")})
+		tween(Main.Controls.ToggleSize.ImageLabel, {ImageColor3 = Color3.fromRGB(195,195,195)})
 	end)
 	Main.Controls.Theme.ImageLabel.MouseButton1Click:Connect(function()
 		if Window.Settings then
@@ -11239,7 +10940,7 @@ Compatibility note: `[sUNC]` ≈ widely supported. Many Potassium-only APIs are 
 		tween(Main.Controls.Theme.ImageLabel, {ImageColor3 = Color3.new(1,1,1)})
 	end)
 	Main.Controls.Theme["MouseLeave"]:Connect(function()
-		tween(Main.Controls.Theme.ImageLabel, {ImageColor3 = Color3.fromHex("#9BA0AE")})
+		tween(Main.Controls.Theme.ImageLabel, {ImageColor3 = Color3.fromRGB(195,195,195)})
 	end)
 	LunaUI.MobileSupport.Interact.MouseButton1Click:Connect(function()
 		Unhide(Main, Window.CurrentTab)
@@ -11671,7 +11372,7 @@ Compatibility note: `[sUNC]` ≈ widely supported. Many Potassium-only APIs are 
 			tween(SearchControl.ImageLabel, {ImageColor3 = Color3.new(1,1,1)})
 		end)
 		SearchControl["MouseLeave"]:Connect(function()
-			tween(SearchControl.ImageLabel, {ImageColor3 = Color3.fromHex("#9BA0AE")})
+			tween(SearchControl.ImageLabel, {ImageColor3 = Color3.fromRGB(195,195,195)})
 		end)
 				Backdrop.MouseButton1Click:Connect(function()
 			setOpen(false)
